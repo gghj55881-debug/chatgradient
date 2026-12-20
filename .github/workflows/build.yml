@@ -1,32 +1,31 @@
-name: Build and Release
-
+name: Build
 on:
   workflow_dispatch:
-  release:
-    types: [published]
-
-permissions:
-  contents: write
-
+  push:
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Unpack and find project
+        id: p
+        run: |
+          for f in *.zip; do unzip -qo "$f"; done
+          D=$(dirname "$(find . -name build.gradle -not -path './.git/*' | head -n1)")
+          echo "dir=$D" >> "$GITHUB_OUTPUT"
+          ls -la "$D"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@v3
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.5
-      - run: gradle build
+          cache-disabled: true
+      - name: Build
+        run: gradle build --no-daemon
+        working-directory: ${{ steps.p.outputs.dir }}
       - uses: actions/upload-artifact@v4
         with:
           name: chatgradient-mod
-          path: build/libs/*[0-9].jar
-      - name: Attach jar to release
-        if: github.event_name == 'release'
-        uses: softprops/action-gh-release@v2
-        with:
-          files: build/libs/*[0-9].jar
+          path: ${{ steps.p.outputs.dir }}/build/libs/*.jar
