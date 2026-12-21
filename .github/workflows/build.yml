@@ -1,4 +1,5 @@
 name: Build
+# CI: verify Yarn mapping configuration
 
 on:
   workflow_dispatch:
