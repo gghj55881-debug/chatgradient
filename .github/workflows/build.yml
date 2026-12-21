@@ -13,17 +13,15 @@ jobs:
           for f in *.zip; do unzip -qo "$f"; done
           D=$(dirname "$(find . -name build.gradle -not -path './.git/*' | head -n1)")
           echo "dir=$D" >> "$GITHUB_OUTPUT"
-          ls -la "$D"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.5
           cache-disabled: true
       - name: Build
-        run: gradle build --no-daemon
+        run: chmod +x gradlew && ./gradlew build --no-daemon
         working-directory: ${{ steps.p.outputs.dir }}
       - uses: actions/upload-artifact@v4
         with:
