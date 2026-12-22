@@ -1,29 +1,30 @@
-name: Build
-on:
-  workflow_dispatch:
-  push:
+name: build
+on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unpack and find project
-        id: p
+      - name: Unzip
         run: |
-          for f in *.zip; do unzip -qo "$f"; done
-          D=$(dirname "$(find . -name build.gradle -not -path './.git/*' | head -n1)")
-          echo "dir=$D" >> "$GITHUB_OUTPUT"
+          mkdir work
+          if ls *.zip >/dev/null 2>&1; then
+            unzip -o "$(ls -t *.zip | head -1)" -d work
+          else
+            cp -r src *.gradle gradle.properties work/
+          fi
+          dir=$(dirname "$(find work -name settings.gradle | head -1)")
+          echo "DIR=$dir" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
         with:
-          cache-disabled: true
+          gradle-version: 9.2.1
       - name: Build
-        run: chmod +x gradlew && ./gradlew build --no-daemon
-        working-directory: ${{ steps.p.outputs.dir }}
+        run: gradle -p "$DIR" build --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: chatgradient-mod
-          path: ${{ steps.p.outputs.dir }}/build/libs/*.jar
+          name: chatgradient-1.21.11
+          path: ${{ env.DIR }}/build/libs/
